@@ -2,15 +2,12 @@
 
 This project demonstrates the use of PowerShell to automate the creation of multiple user accounts within Active Directory. In a corporate environment, manual entry is prone to error; this script ensures consistency by importing user data directly from a CSV file and placing them into the correct Organizational Units (OUs).
 
-<h2>Environments and Technologies Used</h2>
+<h2>Technical Stack</h2>
 
 - Microsoft Azure (Virtual Machines)
 - Windows Server 2022 (Active Directory Domain Services)
 - **Windows 10 (Client Workstation)
 - PowerShell (Scripting Language)
-
-<h2>Operating Systems and Platforms Used</h2>
-
 - Windows Server 2022
 - Windows 10 Pro
 - Active Directory Users and Computers (ADUC)
@@ -29,7 +26,7 @@ The goal of this project was to simulate a real-world "onboarding" scenario. I c
 <h3>Tested the Connectivity between DC and Client, then verified that Client's DNS is set to DC's Private IP address</h3>
 <img width="1521" height="802" alt="Connectivity and DNS Test" src="https://github.com/user-attachments/assets/0e5905d4-5396-42ac-b655-51a4707de038" />
 
-<h3>Install Actived Directory Domain Services</h3>
+<h3>Install Actived Directory</h3>
 <img width="1707" height="932" alt="Install ADDS" src="https://github.com/user-attachments/assets/7a934037-5db2-42e0-b942-04a5f93b247a" />
 
 <h2>High-Level Steps</h2>
@@ -54,14 +51,65 @@ The goal of this project was to simulate a real-world "onboarding" scenario. I c
 
 <img width="1612" height="816" alt="Script Execution and Bulk Provisioning" src="https://github.com/user-attachments/assets/63c31ab6-72da-4052-a4a0-13212cc05a1b" />
 
-- Captured the Powershell ISE during an execution, demonstrating the loop processing data and simulating over 10,000 employees.
+- Captured the PowerShell ISE during an execution, demonstrating the loop processing data and simulating over 10,000 employees.
 
 <h3>2. The PowerShell Script</h3>
 I utilized a script that performs the following actions:
-- Reads a `.csv` file containing names and departments.
-- Generates a unique `sAMAccountName` for each user.
-- Sets a default password and requires a password change at first login.
-- Places each user into the correct OU.
+- Randomzied String Generation: The script uses an array of consonants and vowels to programmatically generate unique first and last names.
+- Security Objects: It converts plain-text passwords into **Secure Strings**, which is a requirement for the `New-ADUser` cmdlet to ensure security during the creation process.
+- Dynamic Distinguished Names: The script uses `$(([ADSI]"").distinguishedName) to automatically detect the domain path, making the script portable across different lab environments.
+- Iterative Looping: A `while` loop is used to scale the creation process to 10,000 objects without manual intervention.
+<details>
+  <summary>
+    <b>Click to expand: Full Powershell User Creation Script</b>
+  </summary>
+   # ----- Edit these Variables for your own Use Case ----- #
+$PASSWORD_FOR_USERS   = "Password1"
+$NUMBER_OF_ACCOUNTS_TO_CREATE = 10000
+# ------------------------------------------------------ #
+
+Function generate-random-name() {
+    $consonants = @('b','c','d','f','g','h','j','k','l','m','n','p','q','r','s','t','v','w','x','z')
+    $vowels = @('a','e','i','o','u','y')
+    $nameLength = Get-Random -Minimum 3 -Maximum 7
+    $count = 0
+    $name = ""
+
+    while ($count -lt $nameLength) {
+        if ($($count % 2) -eq 0) {
+            $name += $consonants[$(Get-Random -Minimum 0 -Maximum $($consonants.Count - 1))]
+        }
+        else {
+            $name += $vowels[$(Get-Random -Minimum 0 -Maximum $($vowels.Count - 1))]
+        }
+        $count++
+    }
+
+    return $name
+
+}
+
+$count = 1
+while ($count -lt $NUMBER_OF_ACCOUNTS_TO_CREATE) {
+    $firstName = generate-random-name
+    $lastName = generate-random-name
+    $username = $fisrtName + '.' + $lastName
+    $password = ConvertTo-SecureString $PASSWORD_FOR_USERS -AsPlainText -Force
+
+    Write-Host "Creating user: $($username)" -BackgroundColor Black -ForegroundColor Cyan
+    
+    New-AdUser -AccountPassword $password `
+               -GivenName $firstName `
+               -Surname $lastName `
+               -DisplayName $username `
+               -Name $username `
+               -EmployeeID $username `
+               -PasswordNeverExpires $true `
+               -Path "ou=_EMPLOYEES,$(([ADSI]`"").distinguishedName)" `
+               -Enabled $true
+    $count++
+}
+</details>
 
 <h3>3. Verification</h3>
 
@@ -72,3 +120,9 @@ I utilized a script that performs the following actions:
 <img width="1647" height="832" alt="Successful login under random user" src="https://github.com/user-attachments/assets/ae80c0a7-7603-4bb2-a283-4e6fb2e422b8" />
 
 - Tested a login from a Windows 10 client machine using one of the new accounts.
+
+**Key Takeaways**
+- Scalability: Demonstrated how to scale IT operations by automating a task that would take days to do manually.
+- Network & Identity: Gained a deep understanding of how DNS, Firewalls, and Active Directory work together to manage a private network.
+- Documentation: Maintained technical logs and visual evidence to verify system integrity at every stage of the deployment.
+
