@@ -72,5 +72,3 @@ I utilized a script that performs the following actions:
 <img width="1647" height="832" alt="Successful login under random user" src="https://github.com/user-attachments/assets/ae80c0a7-7603-4bb2-a283-4e6fb2e422b8" />
 
 - Tested a login from a Windows 10 client machine using one of the new accounts.
-
-Demonstration
